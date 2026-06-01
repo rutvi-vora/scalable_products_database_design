@@ -1,0 +1,215 @@
+{
+  "info": {
+    "_postman_id": "79ee7266-7f3e-4b7f-a2f7-58bb6d1c2b90",
+    "name": "Product Translation Service",
+    "description": "FastAPI collection for language management, translated product reads, and asynchronous product translation migration tracking.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "shop_id",
+      "value": "1001",
+      "type": "string"
+    },
+    {
+      "key": "language_code",
+      "value": "fr",
+      "type": "string"
+    },
+    {
+      "key": "job_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Checks that the FastAPI service is reachable."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Languages",
+      "item": [
+        {
+          "name": "List Languages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/languages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "languages"
+              ]
+            },
+            "description": "Returns active supported languages."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Or Update Language",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{language_code}}\",\n  \"name\": \"French\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/languages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "languages"
+              ]
+            },
+            "description": "Creates or updates a supported language. Adding languages does not require schema changes."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List Products With Translation Fallback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shops/{{shop_id}}/products?language_code={{language_code}}&limit=100&offset=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shops",
+                "{{shop_id}}",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "language_code",
+                  "value": "{{language_code}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Lists products for a shop in the requested language. Missing translations fall back to the source product fields."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Migrations",
+      "item": [
+        {
+          "name": "Start Product Translation Migration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Migration was accepted\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 202]);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "if (response.job_id) {",
+                  "  pm.collectionVariables.set(\"job_id\", String(response.job_id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_language_code\": \"{{language_code}}\",\n  \"batch_size\": 1000\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/migrations/product-translations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "migrations",
+                "product-translations"
+              ]
+            },
+            "description": "Starts an asynchronous Celery migration. The response job_id is saved into the collection variable `job_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product Translation Migration Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/migrations/product-translations/{{job_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "migrations",
+                "product-translations",
+                "{{job_id}}"
+              ]
+            },
+            "description": "Checks migration progress by job_id."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
